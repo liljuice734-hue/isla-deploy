@@ -1,16 +1,24 @@
 # Isla Deploy: first version
 
-31 December 2026. On this PC only. Not on GitHub or the website.
+31 December 2026. On GitHub. Not on the website.
 
 ## Built
 
 A Docker setup for the Stock & Orders API, PostgreSQL, a web proxy with HTTPS and daily backups, with commands to deploy, restore and stop.
 
-## Not tested yet: real Docker
+## Real Docker test: passed
 
-**Docker is not installed on this PC, so the containers have never been started.** `tests/real.sh` does this on GitHub after the first upload. Until it passes, do not call this project finished or show it on the website.
+Docker is not installed on the owner's PC, so this ran on GitHub's computers with `tests/real.sh`: https://github.com/liljuice734-hue/isla-deploy/actions/runs/53033799902
 
-HTTPS with a real domain is not covered by that test either. It needs a server and a domain.
+- The first deployment started, and the app saved to the database
+- Only the web proxy had open ports, and the app did not run as root
+- An update kept the data
+- A version broken on purpose was refused, and the one before came back with its data
+- A backup was restored after the data had changed
+
+The first run failed because the test sent a stock number when adding a product, which the API does not allow. The test was corrected; the project itself was not changed.
+
+**Not tested:** HTTPS with a real domain. It needs a server and a domain.
 
 ## Checks on this PC
 

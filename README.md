@@ -58,6 +58,7 @@ These test the scripts' decisions with a stand-in for Docker. `tests/real.sh` ru
 
 ## Known limits
 
+- HTTPS with a real domain has not been tested yet
 - One server. The app is away for a few seconds during an update
 - Going back brings back the program, not the data. Use `restore.sh` for data
 - Backups stay on the same server unless you copy them
