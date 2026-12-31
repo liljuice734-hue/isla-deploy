@@ -1,0 +1,91 @@
+name: isla-stock
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stock
+      POSTGRES_DB: stock
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes: [data:/var/lib/postgresql/data]
+    networks: [inside]
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U stock -d stock
+      interval: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    image: isla-stock-api:${RELEASE:?Use ./deploy.sh, which sets this}
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+      additional_contexts:
+        source: ${APP_DIR:-../isla-stock-api}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8000
+      FORWARDED_ALLOW_IPS: "*" # only the proxy can reach this service
+    secrets: [db_password]
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [inside, front]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 5s
+      retries: 12
+      start_period: 20s
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-http://localhost}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on: [api]
+    networks: [front]
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    command: ["daily"] # deploy.sh and restore.sh use "now"
+    environment:
+      PGHOST: db
+      PGUSER: stock
+      PGDATABASE: stock
+      BACKUP_DAYS: ${BACKUP_DAYS:-14}
+    secrets: [db_password]
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [inside]
+    healthcheck:
+      test: find /backups -name 'stock-*.dump' -mmin -1500 | grep -q .
+      interval: 5m
+      start_period: 1m
+
+networks:
+  front:
+  inside:
+    internal: true # the database cannot be reached from the internet, and cannot reach it
+
+volumes:
+  data:
+  certificates:
+
+secrets:
+  db_password:
+    file: ./secrets/db_password
