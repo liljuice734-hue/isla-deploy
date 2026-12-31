@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ "${CI:-}" = true ] || { echo "This is for CI only: it makes and changes data."; exit 2; }
-URL=http://localhost
+URL=http://localhost:8088
 step() { printf '\n######## %s\n' "$*"; }
 get() { curl --fail --silent --show-error -H "Authorization: Bearer $TOKEN" "$URL$1"; }
 post() { curl --fail --silent --show-error -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d "$2" "$URL$1"; }
@@ -12,6 +12,8 @@ sign_in() { TOKEN=$(python3 -c 'import json; print(json.dumps({"email": "admin@s
 same() { [ "$1" = "$2" ] || { echo "Expected $2, got $1"; exit 1; }; echo "ok: $3"; }
 
 step "First deployment"
+# Some of GitHub's computers use port 443 for themselves.
+sed -e 's/^HTTP_PORT=.*/HTTP_PORT=8088/' -e 's/^HTTPS_PORT=.*/HTTPS_PORT=8443/' .env.example > .env
 ./deploy.sh
 curl --fail --silent $URL/health | grep postgresql
 sign_in

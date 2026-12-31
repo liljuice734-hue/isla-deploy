@@ -31,6 +31,8 @@ cd isla-deploy
 ./deploy.sh
 ```
 
+If port 80 or 443 is taken, it says so. Choose other numbers in `.env`.
+
 Open http://localhost/docs. The admin password is in `secrets/admin_password`.
 
 ## Use it on a server

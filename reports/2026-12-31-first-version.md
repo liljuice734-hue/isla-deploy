@@ -18,13 +18,15 @@ Docker is not installed on the owner's PC, so this ran on GitHub's computers wit
 
 The first run failed because the test sent a stock number when adding a product, which the API does not allow. The test was corrected; the project itself was not changed.
 
+Repeating the test showed another problem: some of GitHub's computers already use port 443, so the proxy could not start there. A server with another website would have the same problem. `deploy.sh` now checks the ports before it builds and says what is wrong, and the ports can be changed in `.env`.
+
 **Not tested:** HTTPS with a real domain. It needs a server and a domain.
 
 ## Checks on this PC
 
 | Check | Result |
 | --- | --- |
-| Decisions of the scripts, with a stand-in for Docker | 13 passed |
+| Decisions of the scripts, with a stand-in for Docker | 14 passed |
 | The backup script and restore options with a real PostgreSQL | 1 passed. A damaged backup changed nothing; a good one brought everything back |
 
 ## Mistakes found and fixed

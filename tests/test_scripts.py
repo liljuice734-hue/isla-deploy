@@ -158,6 +158,10 @@ def test_a_busy_port_is_explained_before_building(server):
     done = server.run("deploy.sh")
     assert done.returncode == 1 and "Port 443 is used by another program" in done.all
     assert not any("build" in c for c in server.calls())
+    settings = (server.folder / ".env.example").read_text().replace("HTTP_PORT=80", "HTTP_PORT=8088").replace("HTTPS_PORT=443", "HTTPS_PORT=8443")
+    (server.folder / ".env").write_text(settings, newline="\n")
+    done = server.run("deploy.sh")
+    assert done.returncode == 0 and "running at http://localhost:8088" in done.stdout
 
 
 def test_restore_asks_and_saves_first(server):

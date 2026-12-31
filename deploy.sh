@@ -22,8 +22,9 @@ if running db; then
 fi
 
 if ! running proxy; then
-  for port in 80 443; do
-    if in_use $port; then fail "Port $port is used by another program, often another web server. To see it: sudo ss -ltnp 'sport = :$port'. Nothing was changed."; fi
+  HTTP=$(setting HTTP_PORT); HTTPS=$(setting HTTPS_PORT)
+  for port in "${HTTP:-80}" "${HTTPS:-443}"; do
+    if in_use "$port"; then fail "Port $port is used by another program, often another web server. To see it: sudo ss -ltnp 'sport = :$port'. To only try this, choose another number in .env. Nothing was changed."; fi
   done
 fi
 
@@ -60,6 +61,7 @@ docker image ls isla-stock-api --format '{{.Tag}}' | sort -r | tail -n +4 | whil
 done
 
 ADDRESS=$(setting SITE_ADDRESS); case $ADDRESS in http*) ;; *) ADDRESS="https://$ADDRESS" ;; esac
+HTTP=$(setting HTTP_PORT); case $ADDRESS in http://localhost) [ "${HTTP:-80}" = 80 ] || ADDRESS="$ADDRESS:$HTTP" ;; esac
 if curl --fail --silent --output /dev/null --retry 12 --retry-delay 5 --retry-all-errors --max-time 10 "$ADDRESS/health"; then
   say "Version $RELEASE is running at $ADDRESS"
   echo "Sign in as $(setting ADMIN_EMAIL). The password is in secrets/admin_password."
