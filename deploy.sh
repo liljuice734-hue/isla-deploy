@@ -21,6 +21,12 @@ if running db; then
   docker compose run --rm --no-deps -T backup now || fail "No backup could be made, so nothing was changed."
 fi
 
+if ! running proxy; then
+  for port in 80 443; do
+    if in_use $port; then fail "Port $port is used by another program, often another web server. To see it: sudo ss -ltnp 'sport = :$port'. Nothing was changed."; fi
+  done
+fi
+
 RELEASE=$(date -u +%Y%m%d-%H%M%S)
 say "Building version $RELEASE"
 docker compose build api || fail "The new version could not be built. What was running still is."

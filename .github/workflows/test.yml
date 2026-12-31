@@ -24,5 +24,10 @@ jobs:
         with: { path: isla-deploy }
       - uses: actions/checkout@v5
         with: { repository: liljuice734-hue/isla-stock-api, path: isla-stock-api }
+      - name: Ports before
+        run: sudo ss -ltnp
       - run: ./tests/real.sh
         working-directory: isla-deploy
+      - name: What uses the ports
+        if: failure()
+        run: sudo ss -tanp | grep -E ':(80|443)\b' || true; docker ps -a

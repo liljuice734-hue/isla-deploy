@@ -59,7 +59,8 @@ def server(tmp_path):
     s.fake.mkdir()
     for name in FILES:
         shutil.copy(HERE / name, s.folder / name)
-    for name, text in (("docker", DOCKER), ("curl", "#!/usr/bin/env bash\n[ ! -e \"$FAKE/closed\" ]\n")):
+    for name, text in (("docker", DOCKER), ("curl", "#!/usr/bin/env bash\n[ ! -e \"$FAKE/closed\" ]\n"),
+                       ("ss", "#!/usr/bin/env bash\ncase \"$*\" in *:443) [ ! -e \"$FAKE/busy\" ] || echo LISTEN ;; esac\n")):
         (s.fake / name).write_text(text, newline="\n")
         (s.fake / name).chmod(0o755)
     (s.fake / "first").write_text('PATH="$(cd "$FAKE" && pwd):$PATH"\n', newline="\n")
@@ -150,6 +151,13 @@ def test_problems_are_explained(server):
     assert done.returncode == 1 and "does not answer" in done.all
     (server.folder / ".env").write_text("APP_DIR=../nothing\n")
     assert "Set APP_DIR" in server.run("deploy.sh").all
+
+
+def test_a_busy_port_is_explained_before_building(server):
+    (server.fake / "busy").touch()
+    done = server.run("deploy.sh")
+    assert done.returncode == 1 and "Port 443 is used by another program" in done.all
+    assert not any("build" in c for c in server.calls())
 
 
 def test_restore_asks_and_saves_first(server):

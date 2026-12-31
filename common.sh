@@ -10,4 +10,5 @@ ready() {
 }
 setting() { sed -n "s/^$1=//p" .env | tail -n 1 | tr -d '\r'; }
 answers() { docker compose exec -T proxy wget -q -T 5 -O /dev/null http://api:8000/health; }
+in_use() { command -v ss > /dev/null && [ -n "$(ss -Hltn "sport = :$1" 2> /dev/null)" ]; }
 running() { [ -n "$(docker compose ps --quiet --status running "$1" 2> /dev/null)" ]; }
