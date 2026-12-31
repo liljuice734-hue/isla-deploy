@@ -15,7 +15,8 @@ step "First deployment"
 ./deploy.sh
 curl --fail --silent $URL/health | grep postgresql
 sign_in
-post /v1/products '{"sku": "TEST-1", "name": "Test product", "price": "10", "stock": 7}' > /dev/null
+post /v1/products '{"sku": "TEST-1", "name": "Test product", "price": "10"}' > /dev/null
+post /v1/products/TEST-1/movements '{"change": 7, "kind": "delivery"}' > /dev/null
 same "$(stock)" 7 "the app saves to the database"
 
 step "The database is closed to the outside, and the app is not root"
